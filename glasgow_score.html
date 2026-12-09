@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thang điểm Glasgow (GCS)</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f3f6fa;margin:0;padding:20px;color:#263445}
+.gcs-container{max-width:950px;margin:auto;background:#fff;padding:24px;border-radius:12px;box-shadow:0 3px 15px #0001}
+h2{text-align:center;color:#1769aa;margin-top:0}
+.subtitle{text-align:center;color:#777;margin-bottom:25px}
+.logo-wrap{width:120px;height:120px;background:#fff;border-radius:50%;margin:auto auto 24px;display:flex;align-items:center;justify-content:center;padding:12px;box-shadow:0 4px 12px #0002;overflow:hidden}
+.logo-wrap img{width:100%;height:100%;object-fit:contain}
+.section{margin-bottom:18px;border:1px solid #e1e6ed;border-radius:8px;overflow:hidden}
+.section-title{background:#edf4fa;padding:13px;font-weight:bold}
+.section-body{padding:14px}
+.option-group{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px}
+.option-btn{border:2px solid #dce3eb;background:#fff;color:#263445;padding:13px 10px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;min-height:68px;transition:.15s;text-align:left}
+.option-btn .point{display:block;font-size:13px;margin-top:6px;font-weight:bold;color:#1769aa}
+.option-btn.selected{border-color:#1769aa;background:#1769aa;color:#fff}
+.option-btn.selected .point{color:#fff}
+.option-btn:hover:not(.selected){border-color:#1769aa;background:#f5f9ff}
+.result{margin-top:25px;padding:20px;background:#f7f9fc;border-radius:10px;text-align:center}
+.total{font-size:52px;font-weight:bold;color:#1769aa}
+.status{font-size:18px;font-weight:bold;margin:12px}
+.count{color:#667788}
+.detail{margin-top:15px;text-align:left}
+.score-row{display:flex;justify-content:space-between;gap:12px;padding:10px;border-bottom:1px solid #ddd}
+.score{font-weight:bold;min-width:35px;text-align:center}
+.warning{padding:12px;border-radius:6px;margin-top:12px;background:#fff3cd;color:#795600;text-align:left}
+.note{font-size:12px;color:#777;margin-top:20px;line-height:1.55}
+.buttons{display:flex;gap:10px;margin-top:15px}
+.action-btn{flex:1;padding:13px;border:0;border-radius:6px;cursor:pointer;font-weight:bold}
+.home{background:#23834a;color:#fff}.reset{background:#e1e6ed}.print{background:#1769aa;color:#fff}
+button:focus-visible{outline:3px solid #8bbcff;outline-offset:2px}
+@media(max-width:600px){body{padding:8px}.gcs-container{padding:14px}.option-group{grid-template-columns:1fr 1fr}.buttons{flex-wrap:wrap}.action-btn{min-width:28%}}
+@media(max-width:380px){.option-group{grid-template-columns:1fr}}
+@media print{body{background:#fff;padding:0}.gcs-container{box-shadow:none}.buttons{display:none}.option-btn:not(.selected){display:none}}
+</style>
+</head>
+<body>
+<div class="gcs-container">
+  <section class="hero">
+    <div class="logo-wrap"><img src="./logo-bv-new.png" alt="Logo bệnh viện"></div>
+    <h2>THANG ĐIỂM HÔN MÊ GLASGOW (GCS)</h2>
+    <div class="subtitle">Đánh giá mức độ đáp ứng của người bệnh</div>
+  </section>
+
+  <div id="fields"></div>
+
+  <div class="result" aria-live="polite">
+    <div>TỔNG ĐIỂM GLASGOW</div>
+    <div class="total" id="total">—</div>
+    <div class="status" id="status">Chưa đánh giá</div>
+    <div class="count" id="count">Đã chọn 0/3 thành phần</div>
+    <div class="detail" id="detail"></div>
+    <div id="warning"></div>
+  </div>
+
+  <div class="buttons">
+    <button class="action-btn home" type="button" onclick="goHome()">⌂ Home</button>
+    <button class="action-btn reset" type="button" onclick="resetForm()">Làm mới</button>
+    <button class="action-btn print" type="button" onclick="window.print()">In kết quả</button>
+  </div>
+
+  <p class="note">
+    Thang điểm Glasgow gồm 3 thành phần: đáp ứng bằng mắt (E: 1–4 điểm),
+    đáp ứng bằng lời nói (V: 1–5 điểm) và đáp ứng vận động (M: 1–6 điểm).
+    Tổng điểm khi đánh giá đủ cả 3 thành phần: 3–15 điểm.
+    Công cụ hỗ trợ ghi nhận đánh giá, không thay thế nhận định lâm sàng và quy trình chuyên môn.
+    <br><br>
+    Căn cứ nội dung thang điểm người lớn và trẻ em trên 5 tuổi tại Phụ lục II,
+    Quyết định 3377/QĐ-BYT năm 2023 của Bộ Y tế (Hướng dẫn chẩn đoán và điều trị bệnh sốt rét).
+  </p>
+</div>
+
+<script>
+const parameters = [
+  {
+    id:"eye",
+    code:"E",
+    title:"1. Đáp ứng bằng mắt (E)",
+    options:[
+      ["Mở mắt tự phát",4],
+      ["Mở mắt khi nghe gọi",3],
+      ["Mở mắt khi bị kích thích đau",2],
+      ["Không đáp ứng",1]
+    ]
+  },
+  {
+    id:"motor",
+    code:"M",
+    title:"2. Đáp ứng bằng vận động (M)",
+    options:[
+      ["Đáp ứng chính xác theo yêu cầu, lời nói",6],
+      ["Đáp ứng chính xác khi kích thích đau",5],
+      ["Đáp ứng không chính xác khi kích thích đau",4],
+      ["Tư thế co cứng (mất vỏ)",3],
+      ["Tư thế duỗi cứng (mất não)",2],
+      ["Không đáp ứng",1]
+    ]
+  },
+  {
+    id:"verbal",
+    code:"V",
+    title:"3. Đáp ứng bằng lời nói (V)",
+    options:[
+      ["Định hướng tốt, nói chính xác tên, ngày, giờ, địa điểm",5],
+      ["Nói mạch lạc nhưng sai thông tin",4],
+      ["Nói được từ đơn, dễ",3],
+      ["Nói những từ và câu vô nghĩa",2],
+      ["Không nói được",1]
+    ]
+  }
+];
+
+let answers = {};
+
+function renderFields(){
+  const container=document.getElementById("fields");
+  container.innerHTML="";
+  parameters.forEach(p=>{
+    const section=document.createElement("section");
+    section.className="section";
+    const title=document.createElement("div");
+    title.className="section-title";
+    title.textContent=p.title;
+    const body=document.createElement("div");
+    body.className="section-body";
+    const group=document.createElement("div");
+    group.className="option-group";
+
+    p.options.forEach(([label,score],index)=>{
+      const button=document.createElement("button");
+      button.type="button";
+      button.className="option-btn";
+      button.innerHTML=`<span>${label}</span><span class="point">Điểm ${score}</span>`;
+      if(answers[p.id]?.index===index) button.classList.add("selected");
+      button.addEventListener("click",()=>{
+        answers[p.id]={index,score,label};
+        group.querySelectorAll("button").forEach(b=>b.classList.remove("selected"));
+        button.classList.add("selected");
+        calculate();
+      });
+      group.appendChild(button);
+    });
+    body.appendChild(group);
+    section.appendChild(title);
+    section.appendChild(body);
+    container.appendChild(section);
+  });
+}
+
+function calculate(){
+  let total=0,selected=0,details="";
+  parameters.forEach(p=>{
+    const a=answers[p.id];
+    if(!a) return;
+    total+=a.score;
+    selected++;
+    details+=`<div class="score-row"><span>${p.code} – ${p.title.replace(/^\d+\.\s*/,"")}: ${a.label}</span><span class="score">${a.score}</span></div>`;
+  });
+
+  document.getElementById("count").textContent=`Đã chọn ${selected}/3 thành phần`;
+  document.getElementById("detail").innerHTML=details;
+  const totalEl=document.getElementById("total");
+  const statusEl=document.getElementById("status");
+  const warningEl=document.getElementById("warning");
+
+  if(selected===3){
+    totalEl.textContent=total;
+    statusEl.textContent=`Đã ghi nhận đủ 3 thành phần: E${answers.eye.score} – M${answers.motor.score} – V${answers.verbal.score}`;
+    statusEl.style.color="#1769aa";
+    warningEl.innerHTML=total<=8
+      ? '<div class="warning">Tổng điểm GCS ≤ 8. Cần đánh giá lâm sàng và xử trí theo quy trình chuyên môn phù hợp.</div>'
+      : "";
+  }else{
+    totalEl.textContent="—";
+    statusEl.textContent=selected===0?"Chưa đánh giá":"CHƯA ĐỦ THÀNH PHẦN";
+    statusEl.style.color="#1769aa";
+    warningEl.innerHTML=selected
+      ? '<div class="warning">Chọn đủ đáp ứng mắt, vận động và lời nói để tính tổng điểm Glasgow.</div>'
+      : "";
+  }
+}
+
+function resetForm(){answers={};renderFields();calculate();}
+function goHome(){window.location.href="/";}
+renderFields();
+calculate();
+</script>
+</body>
+</html>
